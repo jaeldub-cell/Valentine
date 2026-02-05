@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Saint-Valentin Interactive</title>
+<style>
+  /* === Reset mobile friendly === */
+  * {margin:0; padding:0; box-sizing:border-box; font-family:'Helvetica Neue', sans-serif;}
+  html, body {height:100%; width:100%; overflow:hidden;}
+  body {
+    background:#ffe0e9;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    position:relative;
+    touch-action: manipulation;
+  }
+
+  /* Petits cœurs en arrière-plan */
+  .heart-bg {
+    position:absolute;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    pointer-events:none;
+    z-index:0;
+  }
+  .heart-bg div {
+    position:absolute;
+    width:10px;
+    height:10px;
+    background:red;
+    transform: rotate(45deg);
+    border-radius:2px;
+    animation: float 6s linear infinite;
+  }
+  @keyframes float {
+    0% { transform: translateY(100vh) rotate(45deg) scale(0.5);}
+    100% { transform: translateY(-10vh) rotate(45deg) scale(1);}
+  }
+
+  /* Carte blanche */
+  .card {
+    position:relative;
+    background:white;
+    border-radius:20px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.15);
+    padding:30px 20px;
+    width:90%;
+    max-width:350px;
+    text-align:center;
+    z-index:1;
+    transition: all 0.5s ease;
+  }
+
+  .card p {
+    font-size:1.1rem;
+    margin-bottom:30px;
+  }
+
+  /* Boutons */
+  .buttons {
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+    position:relative;
+  }
+  .btn {
+    padding:15px;
+    font-size:1.2rem;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    touch-action: manipulation;
+    transition: all 0.2s ease;
+  }
+  .btn-yes {
+    background:#ff4081;
+    color:white;
+  }
+  .btn-no {
+    background:transparent;
+    border:2px dashed #aaa;
+    color:#555;
+    position:absolute;
+  }
+
+  /* Message final */
+  .final-message {
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%, -50%);
+    text-align:center;
+    font-size:1.3rem;
+    opacity:0;
+    transition: opacity 0.5s ease;
+    z-index:2;
+    padding:20px;
+  }
+
+  /* Petits cœurs animés pour pluie */
+  .confetti-heart {
+    position:absolute;
+    width:12px;
+    height:12px;
+    background:red;
+    transform: rotate(45deg);
+    animation:fall 2s linear infinite;
+    border-radius:2px;
+    pointer-events:none;
+  }
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(45deg);}
+    100% { transform: translateY(100vh) rotate(45deg);}
+  }
+
+</style>
+</head>
+<body>
+
+<div class="heart-bg" id="heartBg"></div>
+
+<div class="card" id="card">
+  <p>J’ai une question ma brebis des prés, est-ce que tu veux être ma Valentine ? 🥰</p>
+  <div class="buttons" id="buttons">
+    <button class="btn btn-yes" id="btnYes">Oui 💕</button>
+    <button class="btn btn-no" id="btnNo">Non 😢</button>
+  </div>
+</div>
+
+<div class="final-message" id="finalMessage">
+  Youpii 🥳 je suis trop heureux, j’ai réservé un escape game le 14 février à 20H 🤪
+</div>
+
+<script>
+  const btnNo = document.getElementById('btnNo');
+  const btnYes = document.getElementById('btnYes');
+  const card = document.getElementById('card');
+  const finalMessage = document.getElementById('finalMessage');
+  const heartBg = document.getElementById('heartBg');
+  const buttonsContainer = document.getElementById('buttons');
+
+  let yesClickCount = 0;
+
+  // position initiale du bouton Non
+  function moveButtonRandom(btn) {
+    const containerWidth = card.offsetWidth - btn.offsetWidth;
+    const containerHeight = card.offsetHeight - btn.offsetHeight;
+    const x = Math.random() * containerWidth;
+    const y = Math.random() * containerHeight;
+    btn.style.left = `${x}px`;
+    btn.style.top = `${y}px`;
+  }
+
+  // Initial random position pour le bouton Non
+  moveButtonRandom(btnNo);
+
+  // Événement pour bouton Non : fuite
+  btnNo.addEventListener('touchstart', (e) => {
+    moveButtonRandom(btnNo);
+  });
+
+  // Événement pour bouton Oui : fuite les 3 premiers essais
+  btnYes.addEventListener('touchstart', (e) => {
+    if (yesClickCount < 2) {
+      yesClickCount++;
+      moveButtonRandom(btnYes);
+      e.preventDefault();
+    }
+  });
+
+  btnYes.addEventListener('click', () => {
+    if (yesClickCount < 2) return; // ignore les premiers essais
+
+    // Animation disparition carte
+    card.style.transition = 'all 0.5s ease';
+    card.style.transform = 'scale(0)';
+    card.style.opacity = '0';
+
+    setTimeout(() => {
+      card.style.display = 'none';
+      finalMessage.style.opacity = '1';
+      spawnHearts();
+    }, 500);
+  });
+
+  // Générer pluie de cœurs
+  function spawnHearts() {
+    for (let i = 0; i < 50; i++) {
+      const heart = document.createElement('div');
+      heart.classList.add('confetti-heart');
+      heart.style.left = Math.random() * window.innerWidth + 'px';
+      heart.style.animationDuration = (2 + Math.random() * 2) + 's';
+      document.body.appendChild(heart);
+
+      // Supprimer après animation
+      setTimeout(() => {
+        heart.remove();
+      }, 4000);
+    }
+  }
+
+  // Générer petits cœurs flottants en arrière-plan
+  for (let i = 0; i < 30; i++) {
+    const hb = document.createElement('div');
+    hb.style.left = Math.random() * window.innerWidth + 'px';
+    hb.style.top = Math.random() * window.innerHeight + 'px';
+    hb.style.animationDuration = (4 + Math.random() * 4) + 's';
+    heartBg.appendChild(hb);
+  }
+
+</script>
+</body>
+</html>
